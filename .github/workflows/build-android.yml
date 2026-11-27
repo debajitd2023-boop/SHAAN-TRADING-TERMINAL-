@@ -1,0 +1,48 @@
+
+name: Build SHAAN Trading Terminal APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SHAAN_TRADING_TERMINAL_MVP_0_1.zip'
+      - '.github/workflows/build-android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Extract source
+        run: |
+          mkdir source
+          unzip SHAAN_TRADING_TERMINAL_MVP_0_1.zip -d source
+
+      - name: Create Android project
+        run: |
+          flutter create --project-name shaan_trading_terminal --platforms android app
+          cp -r source/lib app/
+          cp source/pubspec.yaml app/pubspec.yaml
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET"/>' app/android/app/src/main/AndroidManifest.xml
+
+      - name: Get dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Build APK
+        working-directory: app
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SHAAN-TRADING-TERMINAL-APK
+          path: app/build/app/outputs/flutter-apk/app-release.apk
